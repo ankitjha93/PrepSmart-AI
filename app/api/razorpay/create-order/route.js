@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { PLAN_TIERS } from '@/utils/planData';
+import { getApiAuthSession } from '@/utils/supabase/apiAuth';
 
 /**
  * POST /api/razorpay/create-order
@@ -7,6 +8,11 @@ import { PLAN_TIERS } from '@/utils/planData';
  */
 export async function POST(req) {
   try {
+    const session = await getApiAuthSession();
+    if (!session.authenticated) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+
     const body = await req.json();
     const { planId, billingCycle = 'annual', currency = 'INR' } = body;
 

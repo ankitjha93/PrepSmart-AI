@@ -4,6 +4,26 @@ import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 
+function sanitizeRedirectPath(rawPath) {
+  if (!rawPath || typeof rawPath !== "string") return "/dashboard";
+  if (!rawPath.startsWith("/") || rawPath.startsWith("//") || rawPath.includes(":")) {
+    return "/dashboard";
+  }
+  return rawPath;
+}
+
+function getSafeOrigin() {
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (configuredSiteUrl) {
+    return configuredSiteUrl.replace(/\/$/, "");
+  }
+  const reqOrigin = headers().get("origin") || "";
+  if (process.env.NODE_ENV === "development" && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqOrigin)) {
+    return reqOrigin;
+  }
+  return "";
+}
+
 /**
  * Standard Server Action for Password-based Sign In
  * Compatible with standard HTML form submissions and Next.js progressive enhancement
@@ -11,7 +31,7 @@ import { headers } from "next/headers";
 export async function signInAction(formData) {
   const email = formData.get("email")?.toString();
   const password = formData.get("password")?.toString();
-  const next = formData.get("next")?.toString() || "/dashboard";
+  const next = sanitizeRedirectPath(formData.get("next")?.toString());
 
   if (!email || !password) {
     return { error: "Email and password are required." };
@@ -42,7 +62,7 @@ export async function signUpAction(formData) {
     return { error: "Email and password are required." };
   }
 
-  const origin = headers().get("origin") || "";
+  const origin = getSafeOrigin();
   const supabase = createClient();
 
   const { data, error } = await supabase.auth.signUp({
@@ -89,7 +109,7 @@ export async function forgotPasswordAction(formData) {
     return { error: "Email is required." };
   }
 
-  const origin = headers().get("origin") || "";
+  const origin = getSafeOrigin();
   const supabase = createClient();
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {

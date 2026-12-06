@@ -17,8 +17,10 @@ export async function updateSession(request) {
   );
 
   const demoCookie = request.cookies.get('prepsmart_demo_session');
-  const userSessionCookie = request.cookies.get('prepsmart_user_session');
-  const isDemoActive = demoCookie?.value === 'true' || userSessionCookie?.value === 'true';
+  const demoAllowed =
+    process.env.NODE_ENV === 'development' ||
+    process.env.NEXT_PUBLIC_ENABLE_DEMO_MODE === 'true';
+  const isDemoActive = demoAllowed && demoCookie?.value === 'true';
 
   // If Supabase is unconfigured, protect routes based on explicit demo session
   if (!isConfigured) {

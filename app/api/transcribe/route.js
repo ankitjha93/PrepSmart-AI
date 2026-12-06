@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { WaveFile } from 'wavefile';
 import { pipeline, env } from '@xenova/transformers';
 import { CloudAIService } from '@/utils/cloudAI';
+import { getApiAuthSession } from '@/utils/supabase/apiAuth';
+
+const MAX_AUDIO_BYTES = 15 * 1024 * 1024; // 15 MB limit
 
 // On serverless environments like Vercel, ensure ONNX model cache writes to writable /tmp
 if (process.env.VERCEL) {
@@ -27,6 +30,11 @@ async function getTranscriber() {
 
 export async function POST(req) {
   try {
+    const session = await getApiAuthSession();
+    if (!session.authenticated) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const formData = await req.formData();
     const file = formData.get('audio');
 
@@ -34,8 +42,16 @@ export async function POST(req) {
       return NextResponse.json({ error: 'No audio file provided' }, { status: 400 });
     }
 
+    if (typeof file.size === 'number' && file.size > MAX_AUDIO_BYTES) {
+      return NextResponse.json({ error: 'Audio file exceeds 15 MB limit' }, { status: 413 });
+    }
+
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+
+    if (buffer.length > MAX_AUDIO_BYTES) {
+      return NextResponse.json({ error: 'Audio file exceeds 15 MB limit' }, { status: 413 });
+    }
 
     // If audio payload is empty or too small to contain speech
     if (buffer.length < 500) {

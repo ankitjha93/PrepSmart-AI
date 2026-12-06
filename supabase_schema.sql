@@ -46,24 +46,46 @@ ON public."userAnswer" ("userEmail");
 ALTER TABLE public."mockInterview" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public."userAnswer" ENABLE ROW LEVEL SECURITY;
 
--- Allow authenticated and service users to read and insert mock interviews
+-- Allow authenticated users to read and insert only their own mock interviews
+DROP POLICY IF EXISTS "Allow users to view own interviews" ON public."mockInterview";
 CREATE POLICY "Allow users to view own interviews" 
 ON public."mockInterview" 
 FOR SELECT 
-USING (true);
+TO authenticated
+USING (auth.jwt() ->> 'email' = "createdBy");
 
+DROP POLICY IF EXISTS "Allow users to create interviews" ON public."mockInterview";
 CREATE POLICY "Allow users to create interviews" 
 ON public."mockInterview" 
 FOR INSERT 
-WITH CHECK (true);
+TO authenticated
+WITH CHECK (auth.jwt() ->> 'email' = "createdBy");
 
--- Allow authenticated and service users to read and insert answers
+DROP POLICY IF EXISTS "Allow users to delete own interviews" ON public."mockInterview";
+CREATE POLICY "Allow users to delete own interviews" 
+ON public."mockInterview" 
+FOR DELETE 
+TO authenticated
+USING (auth.jwt() ->> 'email' = "createdBy");
+
+-- Allow authenticated users to read and insert only their own answers
+DROP POLICY IF EXISTS "Allow users to view answers" ON public."userAnswer";
 CREATE POLICY "Allow users to view answers" 
 ON public."userAnswer" 
 FOR SELECT 
-USING (true);
+TO authenticated
+USING (auth.jwt() ->> 'email' = "userEmail");
 
+DROP POLICY IF EXISTS "Allow users to record answers" ON public."userAnswer";
 CREATE POLICY "Allow users to record answers" 
 ON public."userAnswer" 
 FOR INSERT 
-WITH CHECK (true);
+TO authenticated
+WITH CHECK (auth.jwt() ->> 'email' = "userEmail");
+
+DROP POLICY IF EXISTS "Allow users to delete own answers" ON public."userAnswer";
+CREATE POLICY "Allow users to delete own answers" 
+ON public."userAnswer" 
+FOR DELETE 
+TO authenticated
+USING (auth.jwt() ->> 'email' = "userEmail");

@@ -1,7 +1,13 @@
 import { NextResponse } from 'next/server';
 import { CloudAIService } from '@/utils/cloudAI';
+import { getApiAuthSession } from '@/utils/supabase/apiAuth';
 
 export async function POST(req) {
+  const session = await getApiAuthSession();
+  if (!session.authenticated) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const baseUrl = process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434';
   const defaultModel = process.env.OLLAMA_MODEL || 'llama3.3';
 

@@ -33,10 +33,8 @@ export async function GET() {
 
       return NextResponse.json({
         online: true,
-        baseUrl,
         model: configuredModel,
         hasConfiguredModel: Boolean(matchedModel),
-        models,
         activeModel,
         activeEngine: 'ollama',
         cloudAvailable: isCloudReady,
@@ -52,19 +50,15 @@ export async function GET() {
       online: true,
       isCloud: true,
       activeEngine: 'gemini',
-      baseUrl,
       model: 'gemini-3.5-flash',
       activeModel: 'gemini-3.5-flash',
-      models: ['gemini-3.5-flash', 'gemini-3.7-flash', 'gemini-flash-latest', 'gemini-3.8-flash'],
       message: 'Local Ollama offline; Google Gemini 3.5 Flash Cloud Engine Armed',
     });
   }
 
   return NextResponse.json({
     online: false,
-    baseUrl,
     model: configuredModel,
-    models: [],
     activeEngine: 'none',
     message: 'Local Ollama unreachable and GEMINI_API_KEY not configured',
   });

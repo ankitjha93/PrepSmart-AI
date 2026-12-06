@@ -8,14 +8,23 @@ export async function GET(request) {
   const errorParam = searchParams.get('error');
   const errorDescription = searchParams.get('error_description');
 
-  // Determine base URL (accounting for reverse proxy / load balancer headers)
+  // Determine base URL safely without trusting arbitrary x-forwarded-host headers
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   const forwardedHost = request.headers.get('x-forwarded-host');
   const isLocalEnv = process.env.NODE_ENV === 'development';
-  const baseUrl = isLocalEnv
-    ? origin
-    : forwardedHost
-    ? `https://${forwardedHost}`
-    : origin;
+  const allowedHosts = (process.env.ALLOWED_HOSTS || '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+
+  let baseUrl = origin;
+  if (!isLocalEnv) {
+    if (configuredSiteUrl) {
+      baseUrl = configuredSiteUrl.replace(/\/$/, '');
+    } else if (forwardedHost && allowedHosts.includes(forwardedHost.toLowerCase())) {
+      baseUrl = `https://${forwardedHost}`;
+    }
+  }
 
   // Sanitize next redirect target to prevent open redirects
   let rawNext = searchParams.get('next') ?? '/dashboard';
