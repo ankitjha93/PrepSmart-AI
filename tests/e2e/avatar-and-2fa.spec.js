@@ -12,6 +12,7 @@ test.describe('2FA Setup & Profile Avatar Persistence', () => {
     // 1. Sign in via 1-Click Demo
     await page.goto('/sign-in');
     await page.waitForLoadState('networkidle');
+    await page.evaluate(() => localStorage.setItem('prepsmart_onboarding_completed', 'true'));
 
     const demoButton = page.getByRole('button', { name: /Instant 1-Click Test Drive/i });
     await expect(demoButton).toBeVisible();
@@ -22,8 +23,9 @@ test.describe('2FA Setup & Profile Avatar Persistence', () => {
 
     // Dismiss onboarding if shown
     const finishOnboarding = page.getByRole('button', { name: /Save & Enter Dashboard/i });
-    if (await finishOnboarding.isVisible({ timeout: 4000 }).catch(() => false)) {
+    if (await finishOnboarding.isVisible({ timeout: 10000 }).catch(() => false)) {
       await finishOnboarding.click();
+      await expect(finishOnboarding).toBeHidden({ timeout: 5000 });
     }
 
     // 2. Open Account Settings Dialog
@@ -85,6 +87,7 @@ test.describe('2FA Setup & Profile Avatar Persistence', () => {
     // 1. Sign in via 1-Click Demo
     await page.goto('/sign-in');
     await page.waitForLoadState('networkidle');
+    await page.evaluate(() => localStorage.setItem('prepsmart_onboarding_completed', 'true'));
 
     const demoButton = page.getByRole('button', { name: /Instant 1-Click Test Drive/i });
     await expect(demoButton).toBeVisible();
@@ -94,8 +97,9 @@ test.describe('2FA Setup & Profile Avatar Persistence', () => {
 
     // Dismiss onboarding if shown
     const finishOnboarding = page.getByRole('button', { name: /Save & Enter Dashboard/i });
-    if (await finishOnboarding.isVisible({ timeout: 4000 }).catch(() => false)) {
+    if (await finishOnboarding.isVisible({ timeout: 10000 }).catch(() => false)) {
       await finishOnboarding.click();
+      await expect(finishOnboarding).toBeHidden({ timeout: 5000 });
     }
 
     // 2. Open Account Settings Dialog
